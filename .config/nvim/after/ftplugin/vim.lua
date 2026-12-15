@@ -1,4 +1,4 @@
 local u = require("utils")
 
 -- Undo custom mappings
-vim.keymap.del("n", "<CR>", { buf = 0 })
+u.map("n", "<CR>", "<CR>", { buffer = 0, noremap = true })

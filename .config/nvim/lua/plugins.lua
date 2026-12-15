@@ -106,126 +106,6 @@ require("bqf").setup({
 })
 -- }}}
 
--- fzf-lua {{{
--- Prefer this over mini.files becuase:
--- - the file matching algorithm is smarter (prioritizes filename)
--- - supports extended mode support
--- - history support
--- Might try out snacks.picker at some point which has frecency support
-local fzf_lua = require("fzf-lua")
-fzf_lua.setup({
-    defaults = { git_icons = false, file_icons = false },
-    hls = {
-        border = "Keyword",
-        preview_border = "Keyword",
-        header_text = "Error",
-        buf_flag_cur = "Error",
-        buf_flag_alt = "Constant",
-    },
-    winopts = {
-        height = 0.9,
-        width = 0.9,
-        border = "single",
-        backdrop = 80,
-        preview = {
-            -- default = "bat",
-            vertical = "up:75%",
-            horizontal = "right:66%",
-            layout = "flex",
-            flip_columns = 200,
-            border = "single",
-            winopts = {
-                number = false,
-            },
-            title = false,
-            delay = 50,
-            scrollbar = false,
-        },
-        on_create = function()
-            -- Fzf ignores autocmds when opening (for some reason) so we need
-            -- to explicitly close the nvim-bqf preview window if it's open.
-            local qf_win_id = vim.fn.getqflist({ winid = 0 }).winid
-            if qf_win_id ~= 0 then
-                require("bqf.preview.handler").hideWindow(qf_win_id)
-            end
-            -- Set mappings to get to the first and last results.
-            u.map("t", "<C-S-J>", "<End>", { silent = true, buffer = true })
-            u.map("t", "<C-S-K>", "<Home>", { silent = true, buffer = true })
-        end,
-    },
-    -- Use same bindings as FZF in the shell
-    keymap = { builtin = { ["<Esc>"] = "hide" }, fzf = {} },
-    buffers = {
-        winopts = { preview = { layout = "vertical" } },
-        fzf_opts = {
-            ["--scheme"] = "path",
-            ["--history"] = vim.fn.stdpath("data") .. "/fzf-lua-files-history",
-        },
-    },
-    files = {
-        winopts = { preview = { layout = "vertical" } },
-        fzf_opts = {
-            ["--scheme"] = "path",
-            ["--history"] = vim.fn.stdpath("data") .. "/fzf-lua-files-history",
-        },
-    },
-    grep = {
-        rg_glob = true,
-        fzf_opts = {
-            ["--delimiter"] = "[:]",
-            ["--with-nth"] = "1,4..", -- hide line numbers
-            ["--history"] = vim.fn.stdpath("data") .. "/fzf-lua-grep-history",
-        },
-    },
-    blines = {
-        fzf_opts = {
-            ["--history"] = vim.fn.stdpath("data") .. "/fzf-lua-blines-history",
-        },
-    },
-})
-
-local fzf_cmd = function(fn, params)
-    params = params or {}
-    local layout = params.layout or nil
-    local history = params.history or nil
-
-    return function()
-        fn({
-            winopts = layout and { preview = { layout = layout } } or {},
-            fzf_opts = history and { ["--history"] = vim.fn.stdpath("data") .. "/fzf-lua-" .. history .. "-history" }
-                or {},
-        })
-    end
-end
-
-u.map_c("<Leader><space><space>", "FzfLua")
-u.map_c("<Leader><space>r", "FzfLua resume")
-u.map("n", "<Leader>f", function()
-    if vim.fn.getcwd() == vim.fn.expand("~") then
-        fzf_lua.git_files({ git_dir = "~/.dotfiles", git_worktree = "~" })
-    else
-        fzf_lua.files()
-    end
-end)
-u.map("n", "<Leader>F", fzf_cmd(fzf_lua.git_status))
-u.map("n", "<Leader>-", function()
-    fzf_lua.files({ cmd = "fd --type directory" })
-end)
-u.map("n", "<Leader>l", fzf_cmd(fzf_lua.buffers))
-u.map("n", "<Leader>;", fzf_cmd(fzf_lua.blines, { layout = "vertical" }))
-u.map("n", "<Leader>:", fzf_cmd(fzf_lua.command_history))
-u.map("n", "<Leader>G", fzf_cmd(fzf_lua.lsp_live_workspace_symbols, { history = "live-workspace-symbols" }))
-u.map("n", "<Leader>k", fzf_cmd(fzf_lua.lsp_document_symbols, { history = "document-symbols" }))
-u.map("n", "<Leader>h", fzf_cmd(fzf_lua.help_tags))
-u.map("n", "<Bslash>", fzf_cmd(fzf_lua.live_grep, { layout = "vertical" }))
-u.map("n", "<Leader><Bslash>", fzf_cmd(fzf_lua.live_grep_resume, { layout = "vertical" }))
-u.map("n", "<Bar>", fzf_cmd(fzf_lua.grep_cword, { layout = "vertical" }))
-u.map("v", "<Bar>", fzf_cmd(fzf_lua.grep_visual, { layout = "vertical" }))
-u.map("n", "<Leader>o", fzf_cmd(fzf_lua.oldfiles, { layout = "vertical" }))
-u.map("n", "<Leader>j", fzf_cmd(fzf_lua.jumps))
-u.map("n", "<C-t>", fzf_cmd(fzf_lua.tagstack))
--- }}}
-
 -- mini.ai {{{
 local gen_spec = require("mini.ai").gen_spec
 local gen_ai_spec = require("mini.extra").gen_ai_spec
@@ -251,7 +131,7 @@ require("mini.ai").setup({
 -- mini.bufremove {{{
 require("mini.bufremove").setup({})
 
-u.map("n", "Q", MiniBufremove.wipeout)
+-- u.map("n", "Q", MiniBufremove.wipeout)
 -- }}}
 
 -- mini.align {{{
@@ -444,6 +324,7 @@ require("oil").setup({
         timeout_ms = 3000,
         autosave_changes = true,
     },
+    columns = { { "mtime", highlight = "LineNr" } },
 })
 
 u.map_c("-", "Oil")

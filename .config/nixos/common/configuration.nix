@@ -2,12 +2,15 @@
   config,
   pkgs,
   nixpkgs-master,
-  neovim-nightly-overlay,
+  nixpkgs-neovim,
   ...
 }: let
   pkgs-master = import nixpkgs-master {
     system = pkgs.system;
     config.allowUnfree = true;
+  };
+  pkgs-neovim = import nixpkgs-neovim {
+    system = pkgs.system;
   };
   kagi-cli-src = pkgs.fetchFromGitHub {
     owner = "Microck";
@@ -26,7 +29,7 @@ in {
     helix
     wget
     firefox
-    chromium
+    pkgs-master.chromium
     kitty
     jujutsu
     fzf
@@ -43,12 +46,17 @@ in {
     unzip
     pkgs-master.yt-dlp
     wireguard-tools
-    zathura # pdf viewer
-    feh # image viewer
+    sioyek # pdf viewer
     gh
     sqlite-interactive
     sqlite-rsync
     litecli
+
+    nsxiv # image viewer
+    art
+    # pkgs-master.rapidraw
+    pkgs-master.swayimg
+    darktable
 
     nnn
     poppler-utils # pdf previews
@@ -59,18 +67,7 @@ in {
     pciutils
     usbutils
 
-    (wrapNeovim
-      (neovim-unwrapped.overrideAttrs (old: {
-        patches =
-          (old.patches or [])
-          ++ [
-            (fetchpatch {
-              url = "https://github.com/neovim/neovim/commit/9607e53cea4f352a7c51ffb75b3ef7f3175a3b13.patch";
-              hash = "sha256-imyp14M9ObumbWzBQNmurkLcUOuIGCiJkZpv+gwz8ZY=";
-            })
-          ];
-      }))
-      {})
+    pkgs-neovim.neovim
     tree-sitter # for installing tree-sitter parsers
     clang # for installing tree-sitter parsers
 
@@ -266,33 +263,18 @@ in {
         };
       };
     };
-
-    # TODO: Do this on the server instead.
-    services.backup-papertrail = {
-      path = [pkgs.openssh pkgs.sqlite-rsync];
-      script = "sqlite3_rsync sugo:dbs/papertrail.db ~/Sync/dbs/papertrail.db";
-    };
-    timers = {
-      backup-papertrail = {
-        wantedBy = ["timers.target"];
-        timerConfig = {
-          OnCalendar = "daily";
-          Persistent = true;
-        };
-      };
-    };
   };
 
   # This leads to leads to awful rebuild performance
   documentation.man.generateCaches = false;
 
   xdg.mime.defaultApplications = {
-    "application/pdf" = "org.pwmt.zathura.desktop";
+    "application/pdf" = "sioyek.desktop";
     "application/json" = "vim.desktop";
-    "image/jpeg" = "feh.desktop";
-    "image/png" = "feh.desktop";
-    "image/gif" = "feh.desktop";
-    "image/webp" = "feh.desktop";
+    "image/jpeg" = "nsxiv.desktop";
+    "image/png" = "nsxiv.desktop";
+    "image/gif" = "nsxiv.desktop";
+    "image/webp" = "nsxiv.desktop";
   };
 
   # Services
@@ -346,6 +328,12 @@ in {
 
   hardware.bluetooth.enable = true;
 
+  # Enable OpenCL for darktable graphics acceleration
+  hardware.graphics = {
+    enable = true;
+    extraPackages = [pkgs.intel-compute-runtime];
+  };
+
   systemd.services.fprintd = {
     wantedBy = ["multi-user.target"];
     serviceConfig.type = "simple";
@@ -362,7 +350,7 @@ in {
   networking = {
     networkmanager = {
       enable = true;
-      wifi.backend = "iwd";
+      wifi.backend = "wpa_supplicant"; # iwd leads to frequent dropped connections
     };
 
     firewall = {
@@ -503,4 +491,12 @@ in {
   };
 
   security.polkit.enable = true;
+
+  # Allow btop to read GPU data
+  security.wrappers.btop = {
+    owner = "root";
+    group = "root";
+    source = "${pkgs.btop}/bin/btop";
+    capabilities = "cap_perfmon+ep";
+  };
 }

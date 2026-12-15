@@ -1,8 +1,16 @@
 [Desktop Entry]
 Name=vim
 Exec=kitty --single-instance nvim
-Actions=1
+Actions=1;2;3
 
 [Desktop Action 1]
 Name=sql scratch
 Exec=kitty --single-instance nvim -c "set ft=sql" -c "startinsert"
+
+[Desktop Action 2]
+Name=notes
+Exec=kitty --single-instance --working-directory=/home/jerry/Sync/PKM nvim /home/jerry/Sync/PKM -c "lua require('oil').set_sort({ {'mtime', 'desc'} })"
+
+[Desktop Action 3]
+Name=todo
+Exec=kitty --single-instance --working-directory=/home/jerry/Sync/PKM nvim /home/jerry/Sync/PKM/TODO.md -c "lua require('oil').set_sort({ {'mtime', 'desc'} })"

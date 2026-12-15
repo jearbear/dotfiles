@@ -42,9 +42,6 @@ vim.pack.add({
     "https://github.com/mfussenegger/nvim-lint", -- integrate linters that aren't provided by LSPs
     "https://github.com/stevearc/conform.nvim", -- integrate formatters that aren't provided by LSPs
 
-    -- fzf
-    "https://github.com/ibhagwan/fzf-lua",
-
     -- mini
     "https://github.com/echasnovski/mini.nvim", -- used for mini.bufremove, mini.ai (enhanced text objects), mini.align
 })
@@ -165,6 +162,10 @@ vim.opt.complete = { ".", "w", "b" } -- source completions from current buffer, 
 vim.opt.completeitemalign = { "kind", "abbr", "menu" }
 vim.opt.autocomplete = true
 
+-- experiment with manual completion
+vim.opt.completeopt = { "menu", "menuone", "nearest", "popup" } -- when completing, show a menu even if there is only one result
+vim.opt.autocomplete = false
+
 vim.opt.pumheight = 10 -- max number of visible completions
 vim.opt.pummaxwidth = 100
 vim.opt.pumborder = "single" -- show borders for completion menu items
@@ -216,6 +217,10 @@ vim.opt.matchpairs:append("<:>") -- support <,> matching
 vim.opt.grepprg = "rg --vimgrep --smart-case --hidden --sort path"
 vim.opt.grepformat = "%f:%l:%c:%m"
 
+u.command("Rg", function(input)
+    u.fzf_ripgrep({ query = input.args })
+end, { nargs = 1 })
+
 u.command("Grep", function(input)
     vim.cmd("silent grep! " .. input.args)
     if not vim.tbl_isempty(vim.fn.getqflist()) then
@@ -237,6 +242,7 @@ u.autocmd({ "BufReadPost" }, {
         -- will look off by one
         vim.opt_local.listchars = {
             tab = "> ",
+            leadtab = "│ ",
             leadmultispace = " " .. string.rep(guide .. "│", 100),
         }
     end,
@@ -325,6 +331,10 @@ u.map_c("<Tab>", "tabn")
 u.map_c("<Leader>te", "tabe %")
 u.map_c("<Leader>tc", "tabc")
 
+-- less error-prone mapping for command history
+u.map("n", "q:", "<nop>")
+u.map("n", "<Leader>:", "q:")
+
 -- more convenient commenting
 u.map("n", "<Leader>/", "gcc", { remap = true })
 u.map("v", "<Leader>/", "gc", { remap = true })
@@ -371,6 +381,9 @@ end)
 -- faster substitution
 u.map("n", "<Leader>s", ":%s/<C-r><C-w>/")
 u.map("v", "<Leader>s", '"ay/<C-R>a<CR>``:%s//')
+
+-- load the current word into the search register without moving
+u.map("n", "<Leader>8", "*``")
 
 -- load the selection into the seach register
 u.map("v", "*", function()
@@ -569,6 +582,36 @@ u.map({ "x", "o" }, "<S-CR>", function()
         require("vim.treesitter._select").select_child(vim.v.count1)
     else
         vim.lsp.buf.selection_range(-vim.v.count1)
+    end
+end)
+
+-- fzf
+u.map("n", "<Leader>h", u.fzf_pick_help_tag)
+u.map("n", "<Leader>l", u.fzf_pick_buffer)
+u.map("n", "<Leader>;", u.fzf_pick_line)
+
+u.map("n", "<Leader>f", function()
+    if vim.fn.getcwd() == vim.fn.expand("~") then
+        u.fzf_pick_dotfiles()
+    else
+        u.fzf_pick_git_files()
+    end
+end)
+u.map("n", "<Leader>F", u.fzf_pick_git_changed_files)
+
+u.map("n", "<Leader>k", u.fzf_pick_lsp_document_symbols)
+
+u.map("n", "<Bslash>", function()
+    u.fzf_ripgrep({ live = true })
+end)
+u.map("n", "<Leader><Bslash>", ":Rg ")
+u.map("n", "<Bar>", function()
+    u.fzf_ripgrep({ query = "\\b" .. vim.fn.expand("<cword>") .. "\\b" })
+end)
+u.map("v", "<Bar>", function()
+    local selection = u.get_visual_selection()
+    if selection then
+        u.fzf_ripgrep({ query = selection })
     end
 end)
 -- }}}

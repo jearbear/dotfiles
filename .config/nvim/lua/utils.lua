@@ -94,6 +94,18 @@ M.get_visual_range = function()
     end
 end
 
+M.get_visual_selection = function()
+    local mode = vim.fn.mode()
+    if mode == "v" or mode == "V" or mode == "" then
+        local start_pos = vim.fn.getpos("v")
+        local end_pos = vim.fn.getcurpos()
+
+        return table.concat(vim.fn.getregion(start_pos, end_pos, { type = mode }), "\n")
+    else
+        return nil
+    end
+end
+
 M.git_root_path = function()
     return M.system({ "git", "rev-parse", "--show-toplevel" })
 end
@@ -244,7 +256,7 @@ M.get_lsp_snippets = function()
     local params = vim.lsp.util.make_position_params(0, "utf-8")
     params.context = { triggerKind = vim.lsp.protocol.CompletionTriggerKind.Invoked }
 
-    local responses = vim.lsp.buf_request_sync(bufnr, "textDocument/completion", params, 200)
+    local responses = vim.lsp.buf_request_sync(0, "textDocument/completion", params, 200)
     if not responses then
         return {}
     end
@@ -256,7 +268,10 @@ M.get_lsp_snippets = function()
             local items = completion.items or completion
             for _, item in ipairs(items) do
                 if item.insertTextFormat == vim.lsp.protocol.InsertTextFormat.Snippet then
-                    table.insert(snippets, { prefix = item.filterText, body = item.textEdit.newText })
+                    table.insert(
+                        snippets,
+                        { prefix = item.filterText or item.label, body = item.insertText or item.textEdit.newText }
+                    )
                 end
             end
         end
@@ -307,6 +322,278 @@ M.expand_snippet = function()
     vim.api.nvim_set_current_line(line_start:sub(1, col - #snippet.prefix) .. line_start:sub(col + 1) .. line_end)
     vim.api.nvim_win_set_cursor(0, { row, col - #snippet.prefix })
     vim.snippet.expand(snippet_body)
+end
+
+M.fzf_pick = function(opts)
+    vim.validate("opts", opts, "table")
+    vim.validate("opts.command", opts.command, "string", true)
+    vim.validate("opts.lines", opts.lines, "table", true)
+    vim.validate("opts.preview", opts.preview, "string", true)
+    vim.validate("opts.name", opts.name, "string")
+    vim.validate("opts.on_exit", opts.on_exit, "function")
+    vim.validate("opts.multiple", opts.multiple, "boolean", true)
+    vim.validate("opts.use_path_scheme", opts.use_path_scheme, "boolean", true)
+    vim.validate("opts.history_key", opts.history_key, "string", true)
+    vim.validate("opts.extra_fzf_args", opts.extra_fzf_args, "string", true)
+
+    assert((opts.command == nil) ~= (opts.lines == nil), "must pass in exactly one of `opts.command` or `opts.lines`")
+
+    local backdrop_bufnr = vim.api.nvim_create_buf(false, true)
+    vim.bo[backdrop_bufnr].buftype = "nofile"
+    vim.api.nvim_set_hl(0, "DimBackdrop", { bg = "#000000", default = true })
+    local backdrop_winnr = vim.api.nvim_open_win(backdrop_bufnr, false, {
+        relative = "editor",
+        row = 0,
+        col = 0,
+        width = vim.o.columns,
+        height = vim.o.lines,
+        style = "minimal",
+        border = "",
+        focusable = false,
+        zindex = 40,
+    })
+    vim.wo[backdrop_winnr].winhighlight = "Normal:DimBackdrop"
+    vim.wo[backdrop_winnr].winblend = 60
+
+    local prev_winnr = vim.api.nvim_get_current_win()
+    local term_bufnr = vim.api.nvim_create_buf(false, true)
+    local term_winnr = vim.api.nvim_open_win(term_bufnr, true, {
+        -- split = "below",
+        -- win = -1,
+
+        relative = "editor",
+        row = math.floor(vim.o.lines * 0.10) - 1,
+        col = math.floor(vim.o.columns * 0.05),
+        height = math.floor(vim.o.lines * 0.80),
+        width = math.floor(vim.o.columns * 0.90),
+        -- title = opts.name,
+        footer = opts.name,
+        footer_pos = "center",
+    })
+
+    local infile = os.tmpname()
+    local outfile = os.tmpname()
+
+    if opts.lines then
+        -- "S" to skip fsyncing the file
+        vim.fn.writefile(opts.lines, infile, "S")
+        opts.command = ("cat %s"):format(infile)
+    end
+
+    vim.fn.jobstart(
+        table.concat({
+            opts.command,
+            "|",
+            "fzf",
+            "--reverse",
+            "--preview-window top:75%",
+            opts.preview and ("--preview '%s'"):format(opts.preview) or "",
+            opts.multiple and "--multi" or "",
+            opts.use_path_scheme and "--scheme path" or "",
+            opts.history_key and ("--history '" .. vim.fs.joinpath(
+                vim.fn.stdpath("data"),
+                ("fzf-lua-%s-history"):format(opts.history_key)
+            ) .. "'") or "",
+            opts.extra_fzf_args or "",
+            ">",
+            outfile,
+        }, " "),
+        {
+            term = true,
+            on_exit = function()
+                vim.api.nvim_win_close(term_winnr, true)
+                vim.api.nvim_buf_delete(term_bufnr)
+                vim.api.nvim_win_close(backdrop_winnr, true)
+                vim.api.nvim_buf_delete(backdrop_bufnr)
+                vim.api.nvim_set_current_win(prev_winnr)
+
+                opts.on_exit(vim.fn.readfile(outfile))
+
+                os.remove(outfile)
+                os.remove(infile)
+            end,
+        }
+    )
+    vim.api.nvim_buf_set_name(term_bufnr, opts.name)
+    vim.cmd("startinsert")
+end
+
+M.fzf_pick_files = function(opts)
+    M.fzf_pick({
+        name = opts.name,
+        command = opts.command,
+        preview = opts.preview or "bat {} --style numbers",
+        multiple = true,
+        use_path_scheme = true,
+        history_key = "files",
+        on_exit = function(filenames)
+            if #filenames == 1 then
+                vim.cmd("edit " .. filenames[1])
+            end
+
+            if #filenames > 1 then
+                local entries = vim.tbl_map(function(filename)
+                    return { filename = filename }
+                end, filenames)
+                vim.fn.setqflist({}, " ", { items = entries, title = opts.name })
+                vim.cmd("copen")
+            end
+        end,
+    })
+end
+
+M.fzf_pick_git_files = function()
+    M.fzf_pick_files({
+        name = "git files",
+        command = "git ls-files",
+    })
+end
+
+M.fzf_pick_git_changed_files = function()
+    M.fzf_pick_files({
+        name = "git diff",
+        command = "git diff --relative --name-only",
+        preview = "git diff {} | delta --file-style omit",
+    })
+end
+
+-- Assumes that you're calling this with $HOME as the CWD
+M.fzf_pick_dotfiles = function()
+    M.fzf_pick_files({
+        name = "dotfiles",
+        command = "git -C ~/.dotfiles ls-files",
+    })
+end
+
+M.fzf_ripgrep = function(opts)
+    vim.validate("opts", opts, "table", true)
+    opts = opts or {}
+    vim.validate("opts.query", opts.query, "string", true)
+    vim.validate("opts.live", opts.live, "boolean", true)
+
+    print(opts.query)
+    local rg_command_prefix = "rg --column --color=always --smart-case"
+    local fzf_name = opts.query and ("ripgrep '%s'"):format(opts.query) or "ripgrep"
+    M.fzf_pick({
+        name = fzf_name,
+        command = opts.query and ("%s '%s'"):format(rg_command_prefix, opts.query) or rg_command_prefix,
+        preview = "bat --style=numbers --color=always --highlight-line {2} {1}",
+        extra_fzf_args = table.concat({
+            "--ansi",
+            "--delimiter ':'",
+            "--preview-window '+{2}/2'",
+            opts.live and "--disabled" or "",
+            opts.live and ("--bind 'start:reload:%s {q} || true'"):format(rg_command_prefix) or "",
+            opts.live and ("--bind 'change:reload:sleep 0.1; %s {q} || true'"):format(rg_command_prefix) or "",
+        }, " "),
+        multiple = true,
+        history_key = "grep",
+        on_exit = function(filenames)
+            if #filenames == 1 then
+                vim.cmd("cexpr '" .. filenames[1] .. "'")
+            end
+
+            if #filenames > 1 then
+                vim.fn.setqflist({}, " ", { lines = filenames, title = fzf_name })
+                vim.cmd("copen")
+            end
+        end,
+    })
+end
+
+M.fzf_pick_lsp_document_symbols = function()
+    vim.lsp.buf.document_symbol({
+        on_list = function(what)
+            M.fzf_pick({
+                name = "document symbols",
+                lines = vim.tbl_map(function(item)
+                    return string.format("%s:%d:%d:%s", item.filename, item.lnum, item.col, item.text)
+                end, what.items),
+                on_exit = function(items)
+                    if #items == 1 then
+                        print(items[1])
+                        vim.cmd("edit " .. items[1])
+                    end
+                end,
+                preview = "bat {1} --color always --style numbers --highlight-line {2}",
+                extra_fzf_args = table.concat({
+                    "--delimiter :",
+                    "--with-nth 4",
+                    "--preview-window '+{2}/2'",
+                    "--accept-nth '1..3'",
+                }, " "),
+            })
+        end,
+    })
+end
+
+M.fzf_pick_help_tag = function()
+    local help_files = table.concat(vim.api.nvim_get_runtime_file("doc/*.txt", true), " ")
+
+    M.fzf_pick({
+        name = "help tags",
+        command = ("rg '\\s\\*([^*\\s]+)\\*' --column --line-number --only-matching --replace '$1' -H --no-heading --field-match-separator • -- %s"):format(
+            help_files
+        ),
+        on_exit = function(items)
+            if #items == 1 then
+                vim.cmd("help " .. items[1])
+            end
+        end,
+        preview = "bat {1} --plain --color always --highlight-line {2} --language vimhelp",
+        extra_fzf_args = table.concat({
+            "--delimiter •",
+            "--with-nth 4",
+            "--preview-window '+{2}/4'",
+            "--accept-nth 4",
+        }, " "),
+    })
+end
+
+M.fzf_pick_buffer = function()
+    local buffers = vim.fn.getbufinfo({ buflisted = true })
+    table.sort(buffers, function(a, b)
+        return a.lastused > b.lastused
+    end)
+
+    M.fzf_pick({
+        name = "buffers",
+        lines = vim.tbl_map(function(buffer)
+            return string.format("%d•%s•%d", buffer.bufnr, vim.fn.fnamemodify(buffer.name, ":."), buffer.lnum)
+        end, buffers),
+        on_exit = function(items)
+            if #items == 1 then
+                vim.cmd("buffer " .. items[1])
+            end
+        end,
+        preview = "bat {2} --plain --color always --highlight-line {3}",
+        extra_fzf_args = table.concat({
+            "--delimiter •",
+            "--with-nth {2}",
+            "--preview-window '+{3}/2'",
+            "--accept-nth 1",
+        }, " "),
+    })
+end
+
+M.fzf_pick_line = function()
+    local filename = vim.api.nvim_buf_get_name(0)
+    M.fzf_pick({
+        name = "lines",
+        command = ("cat %s | rg -v '^\\s*$' --line-number --field-match-separator •"):format(filename),
+        on_exit = function(items)
+            if #items == 1 then
+                vim.cmd(items[1])
+            end
+        end,
+        preview = ("bat %s --plain --color always --highlight-line {1}"):format(filename),
+        extra_fzf_args = table.concat({
+            "--delimiter •",
+            "--with-nth {2}",
+            "--preview-window '+{1}/2'",
+            "--accept-nth 1",
+        }, " "),
+    })
 end
 
 return M

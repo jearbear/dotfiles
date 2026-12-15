@@ -1,5 +1,4 @@
 local u = require("utils")
-local fzf = require("fzf-lua")
 
 vim.diagnostic.config({
     virtual_text = false,
@@ -128,6 +127,11 @@ for name, config in pairs({
             })
         end,
     },
+    zls = {
+        cmd = { "zls" },
+        filetypes = { "zig" },
+        settings = { ["semantic_tokens"] = "none" },
+    },
 }) do
     vim.lsp.config(name, config)
     if name ~= "*" then
@@ -139,7 +143,7 @@ u.autocmd({ "LspAttach" }, {
     callback = function(args)
         -- Continue to use `gq` for line wrapping, not auto-formatting
         vim.bo.formatexpr = ""
-        vim.opt_local.complete:prepend("o")
+        -- vim.opt_local.complete:prepend("o")
 
         local function map(lhs, rhs)
             u.map("n", lhs, rhs, { buffer = args.buf })
@@ -169,7 +173,6 @@ u.autocmd({ "LspAttach" }, {
             vim.lsp.buf.type_definition()
         end)
         map("<Leader>gi", vim.lsp.buf.implementation)
-        map("<Leader>ca", fzf.lsp_code_actions)
 
         map("<Leader>m", function()
             vim.diagnostic.setqflist({ open = true })

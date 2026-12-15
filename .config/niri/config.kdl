@@ -70,6 +70,10 @@ window-rule {
     match app-id="Spotify"
     open-maximized true
 }
+// window-rule {
+//     match app-id="firefox"
+//     open-maximized true
+// }
 window-rule {
     geometry-corner-radius 2
     clip-to-geometry true
@@ -210,7 +214,7 @@ binds {
     Mod+Shift+Grave {
         toggle-window-floating
     }
-    Mod+Shift+R {
+    Ctrl+Mod+Shift+R {
         spawn "rename-workspace"
     }
 }

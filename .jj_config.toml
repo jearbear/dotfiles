@@ -74,6 +74,7 @@ key = "~/.ssh/id_ed25519.pub"
 
 [revsets]
 log = "present(@) | ancestors(immutable_heads().., 2) | present(trunk()) | bookmarks()"
+"bookmark-advance-to" = "branch_head()"
 
 [revset-aliases]
 "no_desc()" = "description(exact:'')"
@@ -106,6 +107,7 @@ remain = [
   "--onto",
   "main",
 ]
+bam = ["bookmark", "advance", "main"]
 rd = ["desc", "@-"]
 rm = ["rebase", "--destination", "trunk()"]
 lm = ["log", "-r", "..trunk()", "-T", "builtin_log_compact"]
@@ -126,14 +128,7 @@ prune = [
 restore-generated = ["restore", "common/cb/src/generated", "--from", "trunk()"]
 resolve-ours = ["resolve", "--tool", ":ours"]
 resolve-theirs = ["resolve", "--tool", ":theirs"]
-# Move parent bookmarks to point to the latest revision
-mb = [
-  "bookmark",
-  "move",
-  "main",
-  "--to",
-  "latest(trunk()..@ & ~empty() & has_desc())",
-]
+try = ["new", "--message"]
 
 
 get = ["util", "exec", "--", "bash", "-c", """
@@ -198,13 +193,6 @@ changed = ["util", "exec", "--", "dash", "-c", """
 set -euox pipefail
 jj log --no-graph --patch --revisions "diff_contains(regex:'$@')"
 """, ""]
-
-try = ["util", "exec", "--", "dash", "-c", """
-set -euox pipefail
-jj new
-jj desc
-""", ""]
-
 
 # diff_lines_added/removed is an unreleased feature
 # added = ["util", "exec", "--", "bash", "-c", """
