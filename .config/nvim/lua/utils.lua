@@ -422,7 +422,7 @@ M.fzf_pick_files = function(opts)
     M.fzf_pick({
         name = opts.name,
         command = opts.command,
-        preview = opts.preview or "bat {} --style numbers",
+        preview = opts.preview or "bat {} --color always --style numbers",
         multiple = true,
         use_path_scheme = true,
         history_key = "files",

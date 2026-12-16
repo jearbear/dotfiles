@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Catppuccin Mocha Reserved
+  text #cdd6f4  overlay1 #7f849c  overlay0 #6c7086  surface1 #45475a  surface0 #313244  base #1e1e2e
+  mauve #cba6f7  red #f38ba8  peach #fab387  yellow #f9e2af  green #a6e3a1  blue #89b4fa  lavender #b4befe  rosewater #f5e0dc
+-->
+<plist version="1.0">
+<dict>
+  <key>name</key>
+  <string>Catppuccin Mocha Reserved</string>
+  <key>settings</key>
+  <array>
+    <!-- Globals -->
+    <dict>
+      <key>settings</key>
+      <dict>
+        <key>background</key><string>#1e1e2e</string>
+        <key>foreground</key><string>#cdd6f4</string>
+        <key>caret</key><string>#f5e0dc</string>
+        <key>lineHighlight</key><string>#313244</string>
+        <key>selection</key><string>#45475a</string>
+        <key>gutterForeground</key><string>#6c7086</string>
+      </dict>
+    </dict>
+
+    <!-- @comment -->
+    <dict>
+      <key>name</key><string>Comment</string>
+      <key>scope</key><string>comment, punctuation.definition.comment</string>
+      <key>settings</key><dict><key>foreground</key><string>#6c7086</string></dict>
+    </dict>
+
+    <!-- @string -->
+    <dict>
+      <key>name</key><string>String</string>
+      <key>scope</key><string>string, punctuation.definition.string</string>
+      <key>settings</key><dict><key>foreground</key><string>#a6e3a1</string></dict>
+    </dict>
+    <!-- @string.regexp / @string.escape are reset to text in your config -->
+    <dict>
+      <key>name</key><string>Regex / escapes (text)</string>
+      <key>scope</key><string>string.regexp, constant.character.escape</string>
+      <key>settings</key><dict><key>foreground</key><string>#cdd6f4</string></dict>
+    </dict>
+    <!-- @string.special (sigil prefix, e.g. ~w) -->
+    <dict>
+      <key>name</key><string>String special</string>
+      <key>scope</key><string>storage.type.string.elixir</string>
+      <key>settings</key><dict><key>foreground</key><string>#fab387</string></dict>
+    </dict>
+    <!-- @punctuation.special (interpolation #{ }) -->
+    <dict>
+      <key>name</key><string>Interpolation</string>
+      <key>scope</key><string>punctuation.section.interpolation, punctuation.section.embedded</string>
+      <key>settings</key><dict><key>foreground</key><string>#fab387</string></dict>
+    </dict>
+
+    <!-- @boolean, @number, @constant, @constant.builtin -->
+    <dict>
+      <key>name</key><string>Constant</string>
+      <key>scope</key><string>constant, support.constant, variable.other.constant, entity.name.constant</string>
+      <key>settings</key><dict><key>foreground</key><string>#fab387</string></dict>
+    </dict>
+    <!-- @string.special.symbol (atoms + keyword keys) -->
+    <dict>
+      <key>name</key><string>Symbol</string>
+      <key>scope</key><string>constant.other.symbol, constant.other.keyword, punctuation.definition.constant</string>
+      <key>settings</key><dict><key>foreground</key><string>#b4befe</string></dict>
+    </dict>
+    <!-- @module is reset to text -->
+    <dict>
+      <key>name</key><string>Module (text)</string>
+      <key>scope</key><string>constant.other.module, entity.name.namespace</string>
+      <key>settings</key><dict><key>foreground</key><string>#cdd6f4</string></dict>
+    </dict>
+
+    <!-- @keyword.* -->
+    <dict>
+      <key>name</key><string>Keyword</string>
+      <key>scope</key><string>keyword, storage.type, storage.modifier</string>
+      <key>settings</key><dict><key>foreground</key><string>#cba6f7</string></dict>
+    </dict>
+    <!-- @operator -->
+    <dict>
+      <key>name</key><string>Operator</string>
+      <key>scope</key><string>keyword.operator</string>
+      <key>settings</key><dict><key>foreground</key><string>#f38ba8</string></dict>
+    </dict>
+    <!-- @keyword.operator (not/and/or/in/when) -->
+    <dict>
+      <key>name</key><string>Word operator</string>
+      <key>scope</key><string>keyword.operator.word, keyword.operator.logical.elixir, keyword.operator.when.elixir, keyword.operator.logical.python</string>
+      <key>settings</key><dict><key>foreground</key><string>#cba6f7</string></dict>
+    </dict>
+    <!-- @attribute is reset to text (@impl, @moduledoc, @spec, docs) -->
+    <dict>
+      <key>name</key><string>Elixir attributes (text)</string>
+      <key>scope</key><string>keyword.operator.attribute.elixir, keyword.declaration.type.elixir, meta.doc.elixir string, meta.doc.elixir punctuation.definition.string, meta.doc.elixir constant</string>
+      <key>settings</key><dict><key>foreground</key><string>#cdd6f4</string></dict>
+    </dict>
+
+    <!-- @function (definitions only; @function.call stays text) -->
+    <dict>
+      <key>name</key><string>Function definition</string>
+      <key>scope</key><string>entity.name.function</string>
+      <key>settings</key><dict><key>foreground</key><string>#b4befe</string></dict>
+    </dict>
+    <!-- @type, @type.builtin -->
+    <dict>
+      <key>name</key><string>Type</string>
+      <key>scope</key><string>entity.name.type, entity.name.class, entity.name.struct, entity.name.enum, entity.name.union, entity.name.trait, entity.name.interface, entity.other.inherited-class, support.type, support.class, storage.type.custom.elixir</string>
+      <key>settings</key><dict><key>foreground</key><string>#b4befe</string></dict>
+    </dict>
+
+    <!-- @punctuation.delimiter, @punctuation.bracket -->
+    <dict>
+      <key>name</key><string>Punctuation</string>
+      <key>scope</key><string>punctuation.separator, punctuation.terminator, punctuation.accessor, punctuation.section</string>
+      <key>settings</key><dict><key>foreground</key><string>#7f849c</string></dict>
+    </dict>
+
+                    <!-- Old Elixir grammar: keyword-list keys (note the plural "keywords") -->
+    <dict>
+      <key>name</key><string>Elixir keyword keys</string>
+      <key>scope</key><string>constant.other.keywords.elixir</string>
+      <key>settings</key><dict><key>foreground</key><string>#b4befe</string></dict>
+    </dict>
+    <!-- Old Elixir grammar: module names are entity.name.class; @module is text -->
+    <dict>
+      <key>name</key><string>Elixir modules (text)</string>
+      <key>scope</key><string>entity.name.class.elixir</string>
+      <key>settings</key><dict><key>foreground</key><string>#cdd6f4</string></dict>
+    </dict>
+    <!-- Old Elixir grammar: dots in Foo.Bar / x.y -->
+    <dict>
+      <key>name</key><string>Elixir dots (text)</string>
+      <key>scope</key><string>punctuation.separator.method.elixir</string>
+      <key>settings</key><dict><key>foreground</key><string>#cdd6f4</string></dict>
+    </dict>
+    <!-- Bracket-style sigils (~m{} ~w[] ~S<> ...): body text -->
+    <dict>
+      <key>name</key><string>Sigil body (text)</string>
+      <key>scope</key><string>string.interpolated.elixir, string.quoted.other.literal.upper.elixir</string>
+      <key>settings</key><dict><key>foreground</key><string>#cdd6f4</string></dict>
+    </dict>
+    <!-- Bracket-style sigils: delimiters peach (@string.special) -->
+    <dict>
+      <key>name</key><string>Sigil delimiters</string>
+      <key>scope</key><string>string.interpolated.elixir punctuation.definition.string, string.quoted.other.literal.upper.elixir punctuation.definition.string</string>
+      <key>settings</key><dict><key>foreground</key><string>#fab387</string></dict>
+    </dict>
+
+
+    <!-- Markdown headings (not bold, matching your screenshot) -->
+    <dict>
+      <key>scope</key><string>markup.heading.1</string>
+      <key>settings</key><dict><key>foreground</key><string>#f38ba8</string></dict>
+    </dict>
+    <dict>
+      <key>scope</key><string>markup.heading.2</string>
+      <key>settings</key><dict><key>foreground</key><string>#fab387</string></dict>
+    </dict>
+    <dict>
+      <key>scope</key><string>markup.heading.3</string>
+      <key>settings</key><dict><key>foreground</key><string>#f9e2af</string></dict>
+    </dict>
+    <dict>
+      <key>scope</key><string>markup.heading.4, markup.heading.5, markup.heading.6</string>
+      <key>settings</key><dict><key>foreground</key><string>#cba6f7</string></dict>
+    </dict>
+
+    <!-- @markup.list / checked / unchecked, block quote marker, thematic break -->
+    <dict>
+      <key>name</key><string>List markers</string>
+      <key>scope</key><string>markup.list.unnumbered.bullet, markup.list.numbered.bullet, punctuation.definition.list_item, markup.checkbox, punctuation.definition.blockquote, punctuation.definition.thematic-break, meta.separator.thematic-break</string>
+      <key>settings</key><dict><key>foreground</key><string>#fab387</string></dict>
+    </dict>
+
+    <!-- @markup.strong / italic / underline -->
+    <dict>
+      <key>scope</key><string>markup.bold</string>
+      <key>settings</key><dict><key>fontStyle</key><string>bold</string></dict>
+    </dict>
+    <dict>
+      <key>scope</key><string>markup.italic</string>
+      <key>settings</key><dict><key>fontStyle</key><string>italic</string></dict>
+    </dict>
+    <dict>
+      <key>scope</key><string>markup.underline</string>
+      <key>settings</key><dict><key>fontStyle</key><string>underline</string></dict>
+    </dict>
+
+    <!-- @markup.link (brackets/parens blue; label + url text) -->
+    <dict>
+      <key>name</key><string>Link punctuation</string>
+      <key>scope</key><string>meta.link punctuation.definition.link, meta.link punctuation.definition.metadata, meta.image punctuation.definition.image, meta.image punctuation.definition.metadata</string>
+      <key>settings</key><dict><key>foreground</key><string>#89b4fa</string></dict>
+    </dict>
+    <dict>
+      <key>name</key><string>Link label / url (text)</string>
+      <key>scope</key><string>markup.underline.link, string.other.link, constant.other.reference.link</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key><string>#cdd6f4</string>
+        <key>fontStyle</key><string></string>
+      </dict>
+    </dict>
+
+    <!-- Code fences: delimiter = @punctuation.delimiter, info string = text -->
+    <dict>
+      <key>scope</key><string>punctuation.definition.raw.code-fence</string>
+      <key>settings</key><dict><key>foreground</key><string>#7f849c</string></dict>
+    </dict>
+    <dict>
+      <key>scope</key><string>constant.other.language-name</string>
+      <key>settings</key><dict><key>foreground</key><string>#cdd6f4</string></dict>
+    </dict>
+  </array>
+</dict>
+</plist>
+

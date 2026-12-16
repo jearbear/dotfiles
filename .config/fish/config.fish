@@ -4,6 +4,7 @@ set -gx EDITOR nvim
 set -gx VISUAL nvim # use vim to edit command buffer
 set -gx PAGER "bat --plain"
 set -gx JJ_CONFIG "$HOME/.jj_config.toml"
+set -gx BAT_THEME 'Catppuccin Mocha Reserved'
 set -gx MANPAGER "nvim +Man!" # use neovim to read man pages
 set -gx ERL_AFLAGS "-kernel shell_history enabled" # enable history in iex sessions
 
