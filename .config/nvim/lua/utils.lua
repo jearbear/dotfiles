@@ -324,6 +324,9 @@ M.expand_snippet = function()
     vim.snippet.expand(snippet_body)
 end
 
+-- Unlikely to show up in text
+M.fzf_delimiter = "•"
+
 M.fzf_pick = function(opts)
     vim.validate("opts", opts, "table")
     vim.validate("opts.command", opts.command, "string", true)
@@ -387,6 +390,7 @@ M.fzf_pick = function(opts)
             "fzf",
             "--reverse",
             "--preview-window top:75%",
+            "--delimiter " .. M.fzf_delimiter,
             opts.preview and ("--preview '%s'"):format(opts.preview) or "",
             opts.multiple and "--multi" or "",
             opts.use_path_scheme and "--scheme path" or "",
@@ -471,8 +475,9 @@ M.fzf_ripgrep = function(opts)
     vim.validate("opts.query", opts.query, "string", true)
     vim.validate("opts.live", opts.live, "boolean", true)
 
-    print(opts.query)
-    local rg_command_prefix = "rg --column --color=always --smart-case"
+    local rg_command_prefix = ("rg --column --color always --smart-case --trim --field-match-separator %s"):format(
+        M.fzf_delimiter
+    )
     local fzf_name = opts.query and ("ripgrep '%s'"):format(opts.query) or "ripgrep"
     M.fzf_pick({
         name = fzf_name,
@@ -480,8 +485,8 @@ M.fzf_ripgrep = function(opts)
         preview = "bat --style=numbers --color=always --highlight-line {2} {1}",
         extra_fzf_args = table.concat({
             "--ansi",
-            "--delimiter ':'",
             "--preview-window '+{2}/2'",
+            "--with-nth '{1}  {4}'",
             opts.live and "--disabled" or "",
             opts.live and ("--bind 'start:reload:%s {q} || true'"):format(rg_command_prefix) or "",
             opts.live and ("--bind 'change:reload:sleep 0.1; %s {q} || true'"):format(rg_command_prefix) or "",
@@ -490,11 +495,16 @@ M.fzf_ripgrep = function(opts)
         history_key = "grep",
         on_exit = function(filenames)
             if #filenames == 1 then
-                vim.cmd("cexpr '" .. filenames[1] .. "'")
+                vim.cmd("cexpr '" .. filenames[1]:gsub(M.fzf_delimiter, ":") .. "'")
             end
 
             if #filenames > 1 then
-                vim.fn.setqflist({}, " ", { lines = filenames, title = fzf_name })
+                vim.fn.setqflist({}, " ", {
+                    lines = vim.tbl_map(function(x)
+                        return x:gsub(M.fzf_delimiter, ":")
+                    end, filenames),
+                    title = fzf_name,
+                })
                 vim.cmd("copen")
             end
         end,
@@ -507,17 +517,16 @@ M.fzf_pick_lsp_document_symbols = function()
             M.fzf_pick({
                 name = "document symbols",
                 lines = vim.tbl_map(function(item)
-                    return string.format("%s:%d:%d:%s", item.filename, item.lnum, item.col, item.text)
+                    return table.concat({ item.filename, item.lnum, item.col, item.text }, M.fzf_delimiter)
                 end, what.items),
                 on_exit = function(items)
                     if #items == 1 then
                         print(items[1])
-                        vim.cmd("edit " .. items[1])
+                        vim.cmd("edit " .. items[1]:gsub(M.fzf_delimiter, ":"))
                     end
                 end,
                 preview = "bat {1} --color always --style numbers --highlight-line {2}",
                 extra_fzf_args = table.concat({
-                    "--delimiter :",
                     "--with-nth 4",
                     "--preview-window '+{2}/2'",
                     "--accept-nth '1..3'",
@@ -532,7 +541,8 @@ M.fzf_pick_help_tag = function()
 
     M.fzf_pick({
         name = "help tags",
-        command = ("rg '\\s\\*([^*\\s]+)\\*' --column --line-number --only-matching --replace '$1' -H --no-heading --field-match-separator • -- %s"):format(
+        command = ("rg '\\s\\*([^*\\s]+)\\*' --column --line-number --only-matching --replace '$1' -H --no-heading --field-match-separator %s -- %s"):format(
+            M.fzf_delimiter,
             help_files
         ),
         on_exit = function(items)
@@ -542,7 +552,6 @@ M.fzf_pick_help_tag = function()
         end,
         preview = "bat {1} --plain --color always --highlight-line {2} --language vimhelp",
         extra_fzf_args = table.concat({
-            "--delimiter •",
             "--with-nth 4",
             "--preview-window '+{2}/4'",
             "--accept-nth 4",
@@ -568,10 +577,10 @@ M.fzf_pick_buffer = function()
         end,
         preview = "bat {2} --plain --color always --highlight-line {3}",
         extra_fzf_args = table.concat({
-            "--delimiter •",
             "--with-nth {2}",
             "--preview-window '+{3}/2'",
             "--accept-nth 1",
+            "--header-lines 1",
         }, " "),
     })
 end
@@ -580,7 +589,10 @@ M.fzf_pick_line = function()
     local filename = vim.api.nvim_buf_get_name(0)
     M.fzf_pick({
         name = "lines",
-        command = ("cat %s | rg -v '^\\s*$' --line-number --field-match-separator •"):format(filename),
+        command = ("cat %s | rg -v '^\\s*$' --line-number --field-match-separator %s"):format(
+            filename,
+            M.fzf_delimiter
+        ),
         on_exit = function(items)
             if #items == 1 then
                 vim.cmd(items[1])
@@ -588,7 +600,6 @@ M.fzf_pick_line = function()
         end,
         preview = ("bat %s --plain --color always --highlight-line {1}"):format(filename),
         extra_fzf_args = table.concat({
-            "--delimiter •",
             "--with-nth {2}",
             "--preview-window '+{1}/2'",
             "--accept-nth 1",

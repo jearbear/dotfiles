@@ -2,5 +2,10 @@
 
 node_modules/
 
-# Personal files that I don't want checked in 
-!.me/
+# I run vim's FZF picker with `fd --hidden` so need to re-ignore the git
+# directory
+.git/
+
+# Dynamic libraries
+*.dylib
+*.so

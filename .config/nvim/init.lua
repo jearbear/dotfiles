@@ -594,7 +594,10 @@ u.map("n", "<Leader>f", function()
     if vim.fn.getcwd() == vim.fn.expand("~") then
         u.fzf_pick_dotfiles()
     else
-        u.fzf_pick_git_files()
+        u.fzf_pick_files({
+            name = "git",
+            command = "fd --type file --hidden",
+        })
     end
 end)
 u.map("n", "<Leader>F", u.fzf_pick_git_changed_files)
